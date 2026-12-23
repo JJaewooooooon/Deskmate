@@ -1,0 +1,54 @@
+{
+  "name": "deskmate",
+  "version": "1.0.0",
+  "description": "Cute Windows Desktop Memo & To-Do Widget",
+  "author": "deskmate",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder --win"
+  },
+  "build": {
+    "appId": "com.deskmate.app",
+    "productName": "데스크메이트",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "calendar-mcp.js",
+      "index.html",
+      "styles.css",
+      "renderer.js",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        },
+        {
+          "target": "portable",
+          "arch": ["x64"]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "데스크메이트",
+      "artifactName": "${productName}_${version}_설치파일.exe"
+    },
+    "portable": {
+      "artifactName": "${productName}_${version}_무설치.exe"
+    }
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  }
+}

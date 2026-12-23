@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <title>데스크메이트</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body data-theme="chiikawa">
+  <!-- 창 바깥으로 튀어나오는 캐릭터 스티커 -->
+  <div id="sticker-box" class="sticker-protrude" title="설정에서 PNG 교체 가능"></div>
+
+  <div class="widget-shell">
+    <!-- ==================== 컴팩트 미니 모드 UI ==================== -->
+    <div id="compact-view" class="compact-view hidden">
+      <header class="compact-header">
+        <div class="compact-head-left">
+          <strong id="compact-date-label">12/23 (수)</strong>
+          <span id="compact-dday-pill" class="compact-dday-pill hidden"></span>
+        </div>
+        <div class="compact-controls">
+          <button id="btn-compact-expand" class="ctrl-btn" title="기본 크기로 펼치기">◰</button>
+          <button id="btn-compact-pin" class="ctrl-btn active" title="항상 위에 고정">📌</button>
+          <button id="btn-compact-min" class="ctrl-btn" title="최소화">─</button>
+          <button id="btn-compact-close" class="ctrl-btn" title="닫기">✕</button>
+        </div>
+      </header>
+
+      <nav class="compact-tabs">
+        <button class="compact-tab-btn active" data-ctab="all">올인원</button>
+        <button class="compact-tab-btn" data-ctab="memo">메모</button>
+        <button class="compact-tab-btn" data-ctab="calc">계산기</button>
+      </nav>
+
+      <!-- 컴팩트 탭 1: 올인원 (구글 일정 + 할 일 + 퀵 메모) -->
+      <section id="ctab-all" class="compact-panel active">
+        <div id="compact-gcal-wrap" class="compact-gcal-wrap hidden">
+          <div class="compact-sec-title gcal-title">구글 일정</div>
+          <div id="compact-gcal-list" class="compact-gcal-list"></div>
+        </div>
+
+        <div class="compact-todo-head">
+          <span id="compact-todo-progress" class="progress-text">0개 중 0개 완료</span>
+          <div class="date-nav">
+            <button id="btn-compact-prev-day" class="icon-btn" title="이전 날">‹</button>
+            <button id="btn-compact-today" class="chip-btn">오늘</button>
+            <button id="btn-compact-next-day" class="icon-btn" title="다음 날">›</button>
+          </div>
+        </div>
+
+        <ul id="compact-todo-list" class="todo-list compact-todo-list"></ul>
+
+        <div class="compact-add-bar">
+          <input id="compact-todo-input" type="text" placeholder="할 일 빠르게 추가 (Enter)" />
+          <button id="btn-compact-add-todo" class="primary-btn small-btn">추가</button>
+        </div>
+
+        <textarea id="compact-quick-memo" class="compact-quick-memo" placeholder="고정 퀵 메모..."></textarea>
+      </section>
+
+      <!-- 컴팩트 탭 2: 메모 -->
+      <section id="ctab-memo" class="compact-panel">
+        <div class="compact-memo-bar">
+          <div class="memo-mode-tabs">
+            <button id="btn-cmemo-free" class="chip-btn active">자유</button>
+            <button id="btn-cmemo-daily" class="chip-btn">날짜별</button>
+          </div>
+          <span id="cmemo-char-count" class="char-count">0자</span>
+        </div>
+        <textarea id="compact-memo-textarea" class="memo-textarea note-surface" placeholder="메모를 입력하세요..."></textarea>
+      </section>
+
+      <!-- 컴팩트 탭 3: 계산기 -->
+      <section id="ctab-calc" class="compact-panel">
+        <div class="calc-screen compact-calc-screen">
+          <div id="compact-calc-expr" class="calc-expr"></div>
+          <div id="compact-calc-display" class="calc-display compact-calc-display">0</div>
+        </div>
+        <div id="compact-calc-grid" class="calc-grid compact-calc-grid">
+          <button class="calc-btn op" data-act="clear">C</button>
+          <button class="calc-btn op" data-act="back">⌫</button>
+          <button class="calc-btn op" data-act="percent">%</button>
+          <button class="calc-btn op" data-op="/">÷</button>
+
+          <button class="calc-btn" data-num="7">7</button>
+          <button class="calc-btn" data-num="8">8</button>
+          <button class="calc-btn" data-num="9">9</button>
+          <button class="calc-btn op" data-op="*">×</button>
+
+          <button class="calc-btn" data-num="4">4</button>
+          <button class="calc-btn" data-num="5">5</button>
+          <button class="calc-btn" data-num="6">6</button>
+          <button class="calc-btn op" data-op="-">−</button>
+
+          <button class="calc-btn" data-num="1">1</button>
+          <button class="calc-btn" data-num="2">2</button>
+          <button class="calc-btn" data-num="3">3</button>
+          <button class="calc-btn op" data-op="+">+</button>
+
+          <button class="calc-btn wide" data-num="0">0</button>
+          <button class="calc-btn" data-num=".">.</button>
+          <button class="calc-btn eq" data-act="equal">=</button>
+        </div>
+      </section>
+    </div>
+
+    <!-- ==================== 기본 모드 UI ==================== -->
+    <!-- 상단 드래그 헤더 -->
+    <header class="app-header normal-only">
+      <div class="header-left">
+        <div id="avatar-box" class="avatar-box"></div>
+        <div class="header-texts">
+          <div id="header-name" class="char-name">치이카와</div>
+          <div id="header-quote" class="char-quote">작은 일도 해낸 거야, 대단해! ★</div>
+        </div>
+      </div>
+      <div class="window-controls">
+        <button id="btn-compact" class="ctrl-btn" title="컴팩트 미니 모드">◱</button>
+        <button id="btn-pin" class="ctrl-btn active" title="항상 위에 고정">📌</button>
+        <button id="btn-min" class="ctrl-btn" title="최소화">─</button>
+        <button id="btn-close" class="ctrl-btn" title="닫기">✕</button>
+      </div>
+    </header>
+
+    <!-- 6개 메인 탭 -->
+    <nav class="tab-bar normal-only">
+      <button class="tab-btn active" data-tab="todo"><span>☑</span><small>할 일</small></button>
+      <button class="tab-btn" data-tab="calendar"><span>📅</span><small>달력</small></button>
+      <button class="tab-btn" data-tab="memo"><span>📝</span><small>메모</small></button>
+      <button class="tab-btn" data-tab="dday"><span>⏱</span><small>D-day</small></button>
+      <button class="tab-btn" data-tab="calc"><span>🧮</span><small>계산기</small></button>
+      <button class="tab-btn" data-tab="settings"><span>⚙</span><small>설정</small></button>
+    </nav>
+
+    <!-- 탭 1: 할 일 -->
+    <main id="tab-todo" class="tab-panel active normal-only">
+      <div id="todo-top-collapsible" class="todo-top-collapsible">
+        <div id="summary-cards" class="summary-cards">
+          <div id="card-dday-wrap" class="mini-card clickable" title="D-day 탭으로 이동">
+            <div id="card-dday-body" class="card-dday-body"></div>
+          </div>
+          <div class="mini-card">
+            <div id="card-right-label" class="mini-label">목표 시간까지</div>
+            <div id="card-right-content" class="mini-value">--</div>
+            <textarea id="card-quick-memo" class="quick-memo hidden" placeholder="고정 메모 입력..."></textarea>
+          </div>
+        </div>
+
+        <input id="motto-input" class="motto-input" type="text" placeholder="오늘의 다짐을 적어보세요!" />
+      </div>
+
+      <!-- 상단 월 · 주간 날짜 스트립 -->
+      <div id="todo-week-strip" class="week-strip">
+        <div class="week-strip-head">
+          <strong id="todo-month-label" class="week-month-label">2026년 12월</strong>
+          <div class="week-strip-actions">
+            <button id="btn-prev-week" class="icon-btn" title="이전 주">‹</button>
+            <button id="btn-todo-today" class="chip-btn">오늘</button>
+            <button id="btn-next-week" class="icon-btn" title="다음 주">›</button>
+            <button id="btn-todo-open-cal" class="icon-btn" title="달력 탭으로 이동">📅</button>
+          </div>
+        </div>
+        <div id="todo-week-grid" class="week-grid"></div>
+        <button id="btn-toggle-top-summary" class="collapse-handle" title="상단 요약 접기 / 펼치기">
+          <span class="collapse-bar"></span>
+        </button>
+      </div>
+
+      <div class="date-row">
+        <div class="date-title-group">
+          <strong id="todo-date-label">12월 23일 (수)</strong>
+          <span id="todo-today-badge" class="today-badge">오늘</span>
+        </div>
+        <div class="date-nav">
+          <button id="btn-prev-day" class="icon-btn" title="이전 날">‹</button>
+          <button id="btn-next-day" class="icon-btn" title="다음 날">›</button>
+        </div>
+      </div>
+
+      <div id="todo-gcal-box" class="todo-gcal-box hidden">
+        <div class="todo-gcal-head">
+          <span class="todo-gcal-title">구글 캘린더 일정</span>
+          <button id="btn-todo-gcal-manage" class="mini-act" title="달력 타임라인에서 보기">타임라인 ›</button>
+        </div>
+        <div id="todo-gcal-list" class="todo-gcal-list"></div>
+      </div>
+
+      <div class="progress-row">
+        <span id="todo-progress-text" class="progress-text">0개 중 0개 완료</span>
+        <div class="bulk-actions">
+          <button id="btn-move-undone" class="chip-btn">남은 일 내일로</button>
+          <button id="btn-clear-done" class="chip-btn">정리</button>
+        </div>
+      </div>
+      <div class="progress-bar"><div id="todo-progress-fill" class="progress-fill"></div></div>
+
+      <ul id="todo-list" class="todo-list"></ul>
+
+      <div class="todo-add-bar">
+        <select id="todo-repeat-select" class="repeat-select">
+          <option value="once">한번</option>
+          <option value="daily">매일</option>
+          <option value="weekly">매주</option>
+        </select>
+        <input id="todo-input" type="text" placeholder="할 일 적고 Enter" />
+        <button id="btn-add-todo" class="primary-btn">추가</button>
+      </div>
+    </main>
+
+    <!-- 탭 2: 달력 (월간 달력 + 타임라인 통합) -->
+    <main id="tab-calendar" class="tab-panel normal-only">
+      <div class="cal-mode-bar">
+        <div class="cal-mode-tabs">
+          <button id="btn-cal-mode-month" class="chip-btn active">월간 달력</button>
+          <button id="btn-cal-mode-timeline" class="chip-btn">타임라인</button>
+        </div>
+        <div class="cal-sync-wrap">
+          <span id="cal-sync-meta" class="cal-sync-meta"></span>
+          <button id="btn-cal-sync" class="icon-btn" title="구글 캘린더 새로고침">↻</button>
+        </div>
+      </div>
+
+      <!-- 서브뷰 1: 월간 달력 -->
+      <div id="cal-month-view" class="cal-subview">
+        <div class="cal-header">
+          <button id="btn-prev-month" class="icon-btn">‹</button>
+          <strong id="cal-month-label">2026년 12월</strong>
+          <div class="cal-right-btns">
+            <button id="btn-cal-today" class="chip-btn">오늘</button>
+            <button id="btn-next-month" class="icon-btn">›</button>
+          </div>
+        </div>
+        <div class="cal-weekdays">
+          <span class="sun">일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span class="sat">토</span>
+        </div>
+        <div id="cal-grid" class="cal-grid"></div>
+        <div class="cal-detail-box">
+          <div class="cal-detail-head">
+            <strong id="cal-selected-title">날짜 선택</strong>
+            <div class="btn-pair">
+              <button id="btn-cal-open-tl" class="chip-btn">타임라인</button>
+              <button id="btn-cal-jump-todo" class="chip-btn">할 일로 이동</button>
+            </div>
+          </div>
+
+          <!-- 구역 1: 구글 캘린더 -->
+          <div class="cal-section">
+            <div class="cal-section-head">
+              <span class="cal-section-title gcal-title">구글 캘린더</span>
+              <button id="btn-gcal-toggle-add" class="chip-btn hidden">+ 일정 추가</button>
+            </div>
+            <div id="cal-gcal-form" class="gcal-add-form hidden">
+              <input id="gcal-title-input" type="text" placeholder="구글 일정 제목" />
+              <div class="gcal-time-row">
+                <label class="gcal-allday-check">
+                  <input id="gcal-allday-input" type="checkbox" /> 종일
+                </label>
+                <input id="gcal-start-input" type="time" value="09:00" />
+                <span>~</span>
+                <input id="gcal-end-input" type="time" value="10:00" />
+              </div>
+              <div class="gcal-form-actions">
+                <button id="btn-gcal-cancel" class="chip-btn">취소</button>
+                <button id="btn-gcal-submit" class="primary-btn small-btn">구글에 저장</button>
+              </div>
+            </div>
+            <div id="cal-gcal-list" class="cal-day-detail"></div>
+          </div>
+
+          <hr class="cal-divider" />
+
+          <!-- 구역 2: 내 할 일 · D-day -->
+          <div class="cal-section">
+            <div class="cal-section-head">
+              <span class="cal-section-title">내 할 일 · D-day</span>
+            </div>
+            <div id="cal-day-detail" class="cal-day-detail"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 서브뷰 2: 일간 타임라인 -->
+      <div id="cal-timeline-view" class="cal-subview hidden">
+        <div class="tl-header">
+          <div class="tl-date-nav">
+            <button id="btn-tl-prev-day" class="icon-btn" title="이전 날">‹</button>
+            <strong id="tl-date-label">12월 23일 (수)</strong>
+            <button id="btn-tl-next-day" class="icon-btn" title="다음 날">›</button>
+          </div>
+          <div class="btn-pair">
+            <button id="btn-tl-today" class="chip-btn">오늘</button>
+            <button id="btn-open-timed-add" class="primary-btn small-btn">+ 시간 일정</button>
+          </div>
+        </div>
+
+        <!-- 시간 지정 빠른 추가 폼 -->
+        <div id="timeline-quick-form" class="gcal-add-form hidden">
+          <div class="tl-form-top">
+            <select id="timed-type-select" class="repeat-select">
+              <option value="todo">내 할 일 (시간 지정)</option>
+              <option value="gcal">구글 캘린더 일정</option>
+            </select>
+            <input id="timed-title-input" type="text" placeholder="제목 입력 후 Enter" />
+          </div>
+          <div class="gcal-time-row">
+            <input id="timed-start-input" type="time" value="10:00" />
+            <span>~</span>
+            <input id="timed-end-input" type="time" value="11:00" />
+            <input id="timed-loc-input" type="text" placeholder="장소 (선택)" class="full-flex" />
+          </div>
+          <div class="gcal-form-actions">
+            <button id="btn-timed-cancel" class="chip-btn">취소</button>
+            <button id="btn-timed-submit" class="primary-btn small-btn">저장</button>
+          </div>
+        </div>
+
+        <!-- 종일 구글 일정 & 미지정 할 일 체크 트레이 -->
+        <div id="timeline-untimed-tray" class="tl-untimed-tray hidden"></div>
+
+        <!-- 08:00 ~ 22:00 시간표 -->
+        <div id="timeline-scroll" class="tl-scroll">
+          <div id="timeline-grid" class="tl-grid"></div>
+        </div>
+      </div>
+    </main>
+
+    <!-- 탭 3: 메모 -->
+    <main id="tab-memo" class="tab-panel normal-only">
+      <div class="memo-header">
+        <div class="memo-mode-tabs">
+          <button id="btn-memo-free" class="chip-btn active">자유 메모</button>
+          <button id="btn-memo-daily" class="chip-btn">날짜별 메모</button>
+        </div>
+        <span id="memo-char-count" class="char-count">0자</span>
+      </div>
+      <div class="memo-style-bar">
+        <span class="memo-style-label">노트</span>
+        <div class="memo-style-btns">
+          <button class="chip-btn memo-style-btn active" data-style="plain">무지</button>
+          <button class="chip-btn memo-style-btn" data-style="lined">줄노트</button>
+        </div>
+      </div>
+      <div id="memo-date-bar" class="memo-date-bar hidden">
+        <div class="memo-date-controls">
+          <button id="btn-memo-prev-day" class="icon-btn" title="이전 날">‹</button>
+          <input id="memo-date-picker" class="memo-date-picker" type="date" />
+          <span id="memo-date-weekday" class="memo-weekday">(수)</span>
+          <button id="btn-memo-next-day" class="icon-btn" title="다음 날">›</button>
+        </div>
+        <button id="btn-memo-today" class="chip-btn">오늘</button>
+      </div>
+      <textarea id="memo-textarea" class="memo-textarea note-surface" placeholder="자유롭게 메모를 적어보세요. 실시간으로 자동 저장됩니다."></textarea>
+    </main>
+
+    <!-- 탭 4: D-day -->
+    <main id="tab-dday" class="tab-panel normal-only">
+      <div class="dday-form">
+        <input id="dday-title-input" type="text" placeholder="기념일 / 마감 제목" />
+        <div class="dday-form-row">
+          <input id="dday-date-input" type="date" />
+          <button id="btn-add-dday" class="primary-btn">추가</button>
+        </div>
+      </div>
+      <div class="dday-subtabs">
+        <button id="btn-dday-upcoming" class="chip-btn active">진행 중 (0)</button>
+        <button id="btn-dday-past" class="chip-btn">지난 D-day (0)</button>
+      </div>
+      <ul id="dday-list" class="dday-list"></ul>
+    </main>
+
+    <!-- 탭 5: 계산기 -->
+    <main id="tab-calc" class="tab-panel normal-only">
+      <div class="calc-screen">
+        <div id="calc-expr" class="calc-expr"></div>
+        <div id="calc-display" class="calc-display">0</div>
+      </div>
+      <div class="calc-grid">
+        <button class="calc-btn op" data-act="clear">C</button>
+        <button class="calc-btn op" data-act="back">⌫</button>
+        <button class="calc-btn op" data-act="percent">%</button>
+        <button class="calc-btn op" data-op="/">÷</button>
+
+        <button class="calc-btn" data-num="7">7</button>
+        <button class="calc-btn" data-num="8">8</button>
+        <button class="calc-btn" data-num="9">9</button>
+        <button class="calc-btn op" data-op="*">×</button>
+
+        <button class="calc-btn" data-num="4">4</button>
+        <button class="calc-btn" data-num="5">5</button>
+        <button class="calc-btn" data-num="6">6</button>
+        <button class="calc-btn op" data-op="-">−</button>
+
+        <button class="calc-btn" data-num="1">1</button>
+        <button class="calc-btn" data-num="2">2</button>
+        <button class="calc-btn" data-num="3">3</button>
+        <button class="calc-btn op" data-op="+">+</button>
+
+        <button class="calc-btn wide" data-num="0">0</button>
+        <button class="calc-btn" data-num=".">.</button>
+        <button class="calc-btn eq" data-act="equal">=</button>
+      </div>
+    </main>
+
+    <!-- 탭 6: 설정 -->
+    <main id="tab-settings" class="tab-panel normal-only">
+      <section class="set-group">
+        <h4>기본 테마</h4>
+        <div class="theme-picker">
+          <button class="theme-btn" data-theme="chiikawa">핑크</button>
+          <button class="theme-btn" data-theme="kitty">레드</button>
+          <button class="theme-btn" data-theme="rilakkuma">크림</button>
+          <button class="theme-btn" data-theme="mint">민트</button>
+        </div>
+      </section>
+
+      <section class="set-group">
+        <h4>커스텀 색상 테마</h4>
+        <div id="custom-preset-list" class="preset-list"></div>
+
+        <div class="mode-switch">
+          <button id="btn-color-simple" class="chip-btn active">간편 모드 (3색)</button>
+          <button id="btn-color-detail" class="chip-btn">세부 모드 (10색)</button>
+        </div>
+
+        <div id="color-simple-panel" class="color-grid-3">
+          <label class="color-pick-item">
+            <span>포인트</span>
+            <input id="col-simple-accent" type="color" />
+          </label>
+          <label class="color-pick-item">
+            <span>배경</span>
+            <input id="col-simple-bg" type="color" />
+          </label>
+          <label class="color-pick-item">
+            <span>글자</span>
+            <input id="col-simple-text" type="color" />
+          </label>
+        </div>
+
+        <div id="color-detail-panel" class="color-grid-2 hidden">
+          <label class="color-pick-row"><span>전체 배경</span><input id="col-bg" type="color" /></label>
+          <label class="color-pick-row"><span>헤더 배경</span><input id="col-headerBg" type="color" /></label>
+          <label class="color-pick-row"><span>헤더 글자</span><input id="col-headerText" type="color" /></label>
+          <label class="color-pick-row"><span>입력·목록</span><input id="col-surface" type="color" /></label>
+          <label class="color-pick-row"><span>요약 카드</span><input id="col-card" type="color" /></label>
+          <label class="color-pick-row"><span>테두리</span><input id="col-border" type="color" /></label>
+          <label class="color-pick-row"><span>포인트 색</span><input id="col-accent" type="color" /></label>
+          <label class="color-pick-row"><span>연한 강조</span><input id="col-accentSoft" type="color" /></label>
+          <label class="color-pick-row"><span>기본 글자</span><input id="col-text" type="color" /></label>
+          <label class="color-pick-row"><span>보조 글자</span><input id="col-muted" type="color" /></label>
+        </div>
+
+        <div class="preset-save-bar">
+          <input id="custom-theme-name" type="text" placeholder="테마 이름 (예: 딸기우유)" />
+          <button id="btn-update-theme" class="chip-btn hidden">수정</button>
+          <button id="btn-save-new-theme" class="primary-btn small-btn">새로 저장</button>
+        </div>
+      </section>
+
+      <section class="set-group">
+        <h4>캐릭터 이미지 (PNG 권장)</h4>
+        <div class="set-row">
+          <span>돌출 스티커</span>
+          <div class="btn-pair">
+            <button id="btn-pick-sticker" class="chip-btn">파일 선택</button>
+            <button id="btn-reset-sticker" class="chip-btn">기본</button>
+          </div>
+        </div>
+        <div class="set-row">
+          <span>헤더 프로필</span>
+          <div class="btn-pair">
+            <button id="btn-pick-avatar" class="chip-btn">파일 선택</button>
+            <button id="btn-reset-avatar" class="chip-btn">기본</button>
+          </div>
+        </div>
+        <div class="set-row">
+          <button id="btn-open-assets" class="chip-btn full">assets 폴더 열기</button>
+          <button id="btn-reload-assets" class="chip-btn full">폴더 새로고침</button>
+        </div>
+      </section>
+
+      <section class="set-group">
+        <h4>상단 문구 & 카드 설정</h4>
+        <label class="set-field">이름 <input id="set-char-name" type="text" /></label>
+        <label class="set-field">응원 문구 <input id="set-char-quote" type="text" /></label>
+        <label class="set-field">우측 카드
+          <select id="set-right-mode">
+            <option value="countdown">목표 시간 카운트다운</option>
+            <option value="quickmemo">고정 퀵 메모</option>
+          </select>
+        </label>
+        <div class="set-row-2">
+          <label class="set-field">라벨 <input id="set-target-label" type="text" /></label>
+          <label class="set-field">목표 시각 <input id="set-target-time" type="time" /></label>
+        </div>
+        <label class="set-field">메모지 노트 스타일
+          <select id="set-note-style">
+            <option value="plain">무지</option>
+            <option value="lined">줄노트</option>
+          </select>
+        </label>
+      </section>
+
+      <section class="set-group">
+        <h4>구글 캘린더 (MCP 연동)</h4>
+        <div id="gcal-status-text" class="gcal-status-line">연결 안 됨</div>
+        <label class="set-field">OAuth Client ID
+          <input id="set-gcal-client-id" type="text" placeholder="...apps.googleusercontent.com" />
+        </label>
+        <label class="set-field">OAuth Client Secret (선택/보안저장)
+          <input id="set-gcal-client-secret" type="password" placeholder="발급받은 클라이언트 보안 비밀번호" />
+        </label>
+        <div class="set-row">
+          <button id="btn-gcal-login" class="primary-btn small-btn full-flex">구글 로그인 연결</button>
+          <button id="btn-gcal-logout" class="chip-btn hidden">연결 해제</button>
+          <button id="btn-gcal-sync-now" class="chip-btn hidden">지금 동기화</button>
+        </div>
+        <label class="set-check">
+          <input id="set-gcal-autosync" type="checkbox" /> 5분마다 자동 동기화 (창이 보일 때만)
+        </label>
+        <div id="gcal-settings-msg" class="gcal-feedback hidden"></div>
+      </section>
+
+      <section class="set-group">
+        <h4>윈도우 편의 설정</h4>
+        <label class="set-check"><input id="set-compact" type="checkbox" /> 컴팩트 미니 모드 (작은 창)</label>
+        <label class="set-check"><input id="set-pin" type="checkbox" /> 항상 위에 고정</label>
+        <label class="set-check"><input id="set-autostart" type="checkbox" /> 윈도우 부팅 시 자동 실행</label>
+        <label class="set-check"><input id="set-hide-tray" type="checkbox" /> 닫기(✕) 시 트레이로 숨기기</label>
+        <label class="set-field">창 투명도 (<span id="set-opacity-val">100%</span>)
+          <input id="set-opacity" type="range" min="50" max="100" value="100" />
+        </label>
+      </section>
+    </main>
+
+    <!-- 하단 자동저장 상태바 -->
+    <footer class="app-footer normal-only">
+      <span id="save-status">● 자동저장 준비됨</span>
+      <span class="brand-tag">데스크메이트 · 자동저장</span>
+    </footer>
+  </div>
+
+  <script src="renderer.js"></script>
+</body>
+</html>
